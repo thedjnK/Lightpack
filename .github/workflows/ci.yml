@@ -1,9 +1,10 @@
 name: CI
+on:
   workflow_dispatch:
 
 jobs:
   build-dpkg:
-    runs-on: ubuntu-26.04-arm
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout Source
         uses: actions/checkout@v7
@@ -13,16 +14,38 @@ jobs:
           echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH" >> $GITHUB_ENV
           echo "QT_HASH_SEED=0" >> $GITHUB_ENV
       - name: Build
-        working-directory: Software/dist_linux
-        run: ./build-in-docker.sh dpkg ${{ matrix.os }}
-      - name: Check Package
+        working-directory: .
         run: |
-          set -xe
-          PKG_PATH=$(ls dist_linux/dpkg/prismatik*.deb)
-          echo "PKG_PATH=Software/$PKG_PATH" >> $GITHUB_ENV
-          echo "PKG_NAME=$(basename $PKG_PATH | sed 's#amd64#${{ matrix.os }}_amd64#; s# ##')" >> $GITHUB_ENV
+          sudo apt update && sudo apt install -y \
+          bash \
+          build-essential \
+          fakeroot \
+          gcc \
+          git \
+          hashdeep \
+          libfftw3-dev \
+          libgl-dev \
+          libpulse-dev \
+          qt6-serialport-dev \
+          libudev-dev \
+          libusb-1.0-0-dev \
+          libx11-dev \
+          libxext-dev \
+          lsb-release \
+          pkg-config \
+          qmake6 \
+          qt6-base-dev \
+          qt6-multimedia-dev \
+          qt6-base-dev-tools \
+          qt6-l10n-tools \
+          qt6-tools-dev-tools
+          ls -l
+          cd qt_capture_card
+          qmake6 .
+          make -j4
+          ls -l
       - name: Upload Package
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.PKG_NAME }}
-          path: ${{ env.PKG_PATH }}
+          name: qt_capture_card
+          path: qt_capture_card
