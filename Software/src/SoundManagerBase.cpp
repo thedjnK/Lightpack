@@ -262,7 +262,17 @@ void SoundManagerBase::updateColors()
 	bool colorsChanged = (m_visualizer ? m_visualizer->visualize(m_fft, fftSize(), m_colors, sampleRate()) : false);
 	if (colorsChanged || m_forceColorsUpdate || !m_isSendDataOnlyIfColorsChanged) {
 		m_forceColorsUpdate = false;
-		emit updateLedsColors(m_colors);
+        QList<QRgb> m_colors_switched;
+uint16_t index = 0;
+uint16_t limit = m_colors.size();
+
+while (index < limit)
+{
+m_colors_switched << m_colors[((index + 6) % 42)];
+++index;
+}
+
+		emit updateLedsColors(m_colors_switched);
 		if (m_elapsedTimer.hasExpired(1000)) { // 1s
 			emit visualizerFrametime(m_elapsedTimer.restart() / m_frames);
 			m_frames = 0;

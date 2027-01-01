@@ -89,6 +89,14 @@ private:
 	const int SpecHeight = 1000;
 );
 
+//TEST: support LED offset
+static uint16_t led_start_offset(uint16_t led)
+{
+//42 leds, LED 36 should be start point
+//return (led + 36) % 42;
+return led;
+}
+
 bool PrismatikSoundVisualizer::visualize(const float* const fftData, const size_t fftSize, QList<QRgb>& colors, unsigned int sampleRate)
 {
 	if (!fftData || fftSize < 2 || colors.isEmpty())
@@ -141,8 +149,10 @@ bool PrismatikSoundVisualizer::visualize(const float* const fftData, const size_
 			interpolateColor(color, from, to, val, SpecHeight);
 		}
 
-		changed = changed || (colors[i] != color);
-		colors[i] = color;
+//TEST: support LED offset
+uint16_t offset = led_start_offset(i);
+		changed = changed || (colors[offset] != color);
+		colors[offset] = color;
 	}
 	m_frames++;
 	return changed;
@@ -242,15 +252,17 @@ bool TwinPeaksSoundVisualizer::visualize(const float* const fftData, const size_
 		}
 
 		// peak A
-		QRgb colorA = Settings::isLedEnabled(idxA) ? color : 0;
-		changed = changed || (colors[idxA] != colorA);
-		colors[idxA] = colorA;
+uint16_t offset = led_start_offset(idxA);
+uint16_t offset_mid = led_start_offset(idxB);
+		QRgb colorA = Settings::isLedEnabled(offset) ? color : 0;
+		changed = changed || (colors[offset] != colorA);
+		colors[offset] = colorA;
 
 		// peak B (skip duplicate write on the center LED for odd LED counts)
-		if (idxB != idxA) {
-			QRgb colorB = Settings::isLedEnabled(idxB) ? color : 0;
-			changed = changed || (colors[idxB] != colorB);
-			colors[idxB] = colorB;
+		if (offset_mid != offset) {
+			QRgb colorB = Settings::isLedEnabled(offset_mid) ? color : 0;
+			changed = changed || (colors[offset_mid] != colorB);
+			colors[offset_mid] = colorB;
 		}
 	}
 	if (currentPeak == 0.0f) // reset peak on silence
